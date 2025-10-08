@@ -38,7 +38,7 @@ def read_data(folder):
 ###
 def read_text_file_whole(fileName):
   try:
-    file_obj = open(fileName, 'r')
+    file_obj = open(fileName, 'r', encoding='utf-8')
     fileContents = file_obj.read()
   except OSError as ex:
     print("In IOErrorBlock")
