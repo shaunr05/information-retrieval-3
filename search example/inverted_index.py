@@ -23,6 +23,8 @@ from linked_list import LinkedListIterator
 from nltk.corpus import stopwords
 from nltk.stem.porter import PorterStemmer
 from collections import Counter
+import numpy as np
+import spicy
 import math
 import re
 
@@ -428,6 +430,31 @@ class InvertedIndex:
                     results.append((self.docs[i], dist))
 
                     results.sort(key=lambda x: x[1])
+
+            case "pearson":
+                for i in range(self.get_total_docs()):
+                    v = self.get_doc_vector(i)
+                    dist = self.pearson_comparison(qv, v)
+                    results.append((self.docs[i], dist))
+
+                    results.sort(key=lambda x: x[1], reverse=True)
+
+            case "spearman":
+                for i in range(self.get_total_docs()):
+                    v = self.get_doc_vector(i)
+                    dist = self.spearman_comparison(qv, v)
+                    results.append((self.docs[i], dist))
+
+                    results.sort(key=lambda x: x[1], reverse=True)
+
+            case "manhattan":
+                for i in range(self.get_total_docs()):
+                    v = self.get_doc_vector(i)
+                    dist = self.manhattan_comparison(qv, v)
+                    results.append((self.docs[i], dist))
+
+                    results.sort(key=lambda x: x[1])
+
             case _:
                 pass
 
@@ -667,6 +694,53 @@ class InvertedIndex:
 
         dist = math.sqrt(sum_squares)
         return dist
+
+    def manhattan_comparison(self, v1, v2):
+        # L1-normalized
+        def as_floats(vec):
+            return [0.0 if x is None else float(x) for x in vec]
+
+        def l1_normalize(vec):
+            s = sum(abs(x) for x in vec)
+            if s == 0.0:
+                return [0.0] * len(vec)
+            return [x / s for x in vec]
+
+        v1f = as_floats(v1)
+        v2f = as_floats(v2)
+
+        nv1 = l1_normalize(v1f)
+        nv2 = l1_normalize(v2f)
+
+        dist = sum(abs(a - b) for a, b in zip(nv1, nv2))
+        return float(dist)
+
+    def pearson_comparison(self, v1, v2):
+        def normalize(vec):
+            norm = math.sqrt(sum(x * x for x in vec))
+            if norm == 0:
+                return vec
+            return [x / norm for x in vec]
+
+        norm_v1 = normalize(v1)
+        norm_v2 = normalize(v2)
+
+        corr_matrix = np.corrcoef(norm_v1, norm_v2)
+        corr = corr_matrix[0, 1]
+        return float(corr)
+
+    def spearman_comparison(self, v1, v2):
+        def normalize(vec):
+            norm = math.sqrt(sum(x * x for x in vec))
+            if norm == 0:
+                return vec
+            return [x / norm for x in vec]
+
+        norm_v1 = normalize(v1)
+        norm_v2 = normalize(v2)
+
+        corr, _ = spicy.stats.spearmanr(norm_v1, norm_v2)
+        return float(corr)
 
     ##
     # Calculates the TFIDF values for the current lexicon for future use.

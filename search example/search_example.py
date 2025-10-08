@@ -172,4 +172,34 @@ print(scotland_pl)
 thane_pl = inv_ind.get_postings_list_from_term("Thane")
 print(thane_pl)
 
+# %%
+weightings = [
+    ("TF", {"tfidf": False, "log_entropy": False}),
+    ("TF-IDF", {"tfidf": True, "log_entropy": False}),
+    ("Log-Entropy", {"tfidf": False, "log_entropy": True})
+]
+
+comparisons = ["euclidean", "pearson", "spearman", "manhattan"]
+
+query = "scotland kings and thanes"
+
+for weight_name, weight_params in weightings:
+    print(f"\n=== Weighting: {weight_name} ===\n")
+
+    for comp in comparisons:
+        print(f"--- Metric: {comp} ---")
+
+        results = inv_ind.search(
+            query,
+            tfidf=weight_params["tfidf"],
+            log_entropy=weight_params["log_entropy"],
+            comparison=comp
+        )
+
+        for i, (doc, score) in enumerate(results[:10], start=1):
+            print(f" {i}. {doc} | score: {score:.4f}")
+
+        print()
+
+
 
