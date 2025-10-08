@@ -394,7 +394,7 @@ class InvertedIndex:
     # ~~~~~~~~~~~~~~~~~
     # 23/04/2021 - Created (CJL).
     ###
-    def search(self, q, tfidf = False, log_entropy = False):
+    def search(self, q, tfidf = False, log_entropy = False, comparison = "cosine"):
         # Sanity check flags
         if tfidf and log_entropy:
             raise Exception("[search]:  Error, both tfidf and log_entropy can't both be True.")
@@ -403,14 +403,33 @@ class InvertedIndex:
         qv = self.create_query_vector(q, tfidf, log_entropy)
 
         # Iterate through our corpus doing comparisons
-        results = [ ]
-        for i in range(self.get_total_docs()):
-            v = self.get_doc_vector(i)
-            cos = self.cosine_comparison(qv, v)
-            results.append((self.docs[i], cos))
+        results = self.compare_vectors(qv, comparison)
 
-        # sort list of tuples on cosine value - ranked search
-        results.sort(key=lambda x:x[1], reverse = True)
+        return results
+
+
+    def compare_vectors(self, qv, type_op):
+        results = [ ]
+
+        match type_op:
+            case "cosine":
+                for i in range(self.get_total_docs()):
+                    v = self.get_doc_vector(i)
+                    cos = self.cosine_comparison(qv, v)
+                    results.append((self.docs[i], cos))
+
+                    # sort list of tuples on cosine value - ranked search
+                    results.sort(key=lambda x: x[1], reverse=True)
+
+            case "euclidean":
+                for i in range(self.get_total_docs()):
+                    v = self.get_doc_vector(i)
+                    dist = self.euclidean_comparison(qv, v)
+                    results.append((self.docs[i], dist))
+
+                    results.sort(key=lambda x: x[1])
+            case _:
+                pass
 
         return results
 
@@ -594,6 +613,8 @@ class InvertedIndex:
 
         return v
 
+    ### Comparison functions here.
+
     ##
     # Do a cosine comparison between two vectors.  We will assume both vectors are
     # in comparable state.
@@ -625,6 +646,27 @@ class InvertedIndex:
         len2 = math.sqrt(len2)
 
         return dot_prod / (len1 * len2)
+
+    def euclidean_comparison(self, v1, v2):
+        # Same sanity checking as above if available should be placed here
+        n = len(v1)
+
+        def normalize(vec):
+            norm = math.sqrt(sum(x * x for x in vec))
+            if norm == 0:  # avoid division by zero
+                return vec
+            return [x / norm for x in vec]
+
+        norm_v1 = normalize(v1)
+        norm_v2 = normalize(v2)
+
+        sum_squares = 0.0
+        for i in range(n):
+            diff = norm_v1[i] - norm_v2[i]
+            sum_squares += (diff * diff)
+
+        dist = math.sqrt(sum_squares)
+        return dist
 
     ##
     # Calculates the TFIDF values for the current lexicon for future use.
