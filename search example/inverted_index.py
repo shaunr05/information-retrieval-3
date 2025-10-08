@@ -545,6 +545,7 @@ class InvertedIndex:
         # Sanity check, if query vector is empty (that is, there is no matching terms
         # in our lexicon) we should appropriately freak out.
         if empty is True:
+            print(v)
             raise Exception("The query vector for [" + str(q) + "] is empty.")
 
         # We need to take a 2nd pass to update vector as TFIDF if that was selected as
@@ -562,9 +563,34 @@ class InvertedIndex:
                     invDocFreq = math.log(total_docs / docFreq)
                     v[x] = value * invDocFreq
 
-        # TODO:  Need to fill this in
+        # DONE
         if log_entropy is True:
-            pass
+            total_docs = self.get_total_docs()
+
+            for x in range(self.get_total_terms()):
+                value = v[x]
+
+                if value > 0.0:
+                    # set up for global entropy
+                    totalFreq = self.terms[x][2]
+
+                    ll = self.terms[x][1]
+                    iter = LinkedListIterator(ll)
+
+                    global_ent_sum = 0
+                    while True:
+                        try:
+                            doc = next(iter)
+                            termFreq = doc[1]
+                            p_ij = termFreq / totalFreq
+
+                            global_ent_sum += p_ij * math.log(p_ij)
+                        except StopIteration:
+                            break
+
+                    globalEntropy = 1 + (global_ent_sum / math.log(total_docs))
+                    localWeight = math.log(1 + value)
+                    v[x] = localWeight * globalEntropy
 
         return v
 
