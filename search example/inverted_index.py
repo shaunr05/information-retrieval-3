@@ -409,7 +409,9 @@ class InvertedIndex:
 
         return results
 
-
+    ##
+    # Compare a query vector with each document vector using the specified comparison method.
+    ##
     def compare_vectors(self, qv, type_op):
         results = [ ]
 
